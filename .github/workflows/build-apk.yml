@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'gitpub/android/**'
-      - 'gitpub/openttd/**'
+      - 'android/**'
+      - 'openttd/**'
       - '.github/workflows/build-apk.yml'
   schedule:
     - cron: '0 6 * * *'
@@ -26,7 +26,7 @@ jobs:
             echo "should_build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          CURRENT=$(cut -f1 gitpub/openttd/.ottdrev)
+          CURRENT=$(cut -f1 openttd/.ottdrev)
           LATEST=$(curl -s https://api.github.com/repos/OpenTTD/OpenTTD/releases/latest | jq -r .tag_name)
           echo "current=$CURRENT latest=$LATEST"
           if [ "$LATEST" = "null" ] || [ -z "$LATEST" ]; then
@@ -88,8 +88,8 @@ jobs:
           cd project/jni/sdl2_image && git checkout c1b7cf959c7d3150b0707f95a0c5268689c9e537 && cd ../../..
           cd ..
           rm -rf wrapper/project/jni/application/openttd/src
-          cp -a gitpub/openttd wrapper/project/jni/application/openttd/src
-          cp -a gitpub/android/. wrapper/project/jni/application/openttd/
+          cp -a openttd wrapper/project/jni/application/openttd/src
+          cp -a android/. wrapper/project/jni/application/openttd/
           mkdir -p wrapper/project/jni/application/openttd/AndroidData
           cd wrapper
           ln -sfn openttd project/jni/application/src
@@ -113,7 +113,7 @@ jobs:
       - name: Prepare release notes
         run: |
           set -e
-          VERSION=$(cut -f1 gitpub/openttd/.ottdrev)
+          VERSION=$(cut -f1 openttd/.ottdrev)
           sed "s/{{VERSION}}/$VERSION/g" .github/RELEASE_TEMPLATE.md > release-notes.md
 
       - name: Publish release
