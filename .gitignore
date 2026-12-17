@@ -1,0 +1,7 @@
+*.o
+*.a
+build/
+obj/
+openttd-build-*/
+tools/
+*.log
