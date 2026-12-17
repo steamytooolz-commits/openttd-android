@@ -84,7 +84,7 @@ jobs:
           git clone --branch sdl_android --single-branch https://github.com/n-ice-community/commandergenius.git wrapper
           cd wrapper
           git checkout 53585656f384c0ee231701f9bbe3501346752817
-          git submodule update --init --recursive project/jni/iconv/src project/jni/sdl2 project/jni/sdl2_image project/jni/sdl2_ttf
+          git submodule update --init --recursive
           cd project/jni/sdl2_image && git checkout c1b7cf959c7d3150b0707f95a0c5268689c9e537 && cd ../../..
           cd ..
           rm -rf wrapper/project/jni/application/openttd/src
