@@ -1,0 +1,106 @@
+--- a/project/java/MainActivity.java
++++ b/project/java/MainActivity.java
+@@ -207,6 +207,7 @@
+ 		_videoLayout.setFocusableInTouchMode(true);
+ 		_videoLayout.requestFocus();
+ 		DimSystemStatusBar.dim(_videoLayout, getWindow());
++		setupSafeInsets();
+ 
+ 		//Log.i("SDL", "Checking for asset pack");
+ 		try
+@@ -322,6 +323,73 @@
+ 		catch(Exception e) {}
+ 	}
+ 
++	private int safeInsetLeft = 0;
++	private int safeInsetTop = 0;
++	private int safeInsetRight = 0;
++	private int safeInsetBottom = 0;
++
++	public int getSafeInsetLeft() { return this.safeInsetLeft; }
++	public int getSafeInsetTop() { return this.safeInsetTop; }
++	public int getSafeInsetRight() { return this.safeInsetRight; }
++	public int getSafeInsetBottom() { return this.safeInsetBottom; }
++
++	/**
++	 * Keep the whole SDL view inside the area that is not covered by the
++	 * status bar, navigation bar or display cutout.  Android 15 (targetSdk 35)
++	 * forces edge-to-edge drawing, so the window itself covers the whole screen.
++	 */
++	private void setupSafeInsets()
++	{
++		if (_videoLayout == null) return;
++		_videoLayout.setBackgroundColor(Color.BLACK);
++		_videoLayout.setPadding(safeInsetLeft, safeInsetTop, safeInsetRight, safeInsetBottom);
++		_videoLayout.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
++			@Override
++			public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets)
++			{
++				int left = 0, top = 0, right = 0, bottom = 0;
++				if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
++				{
++					// Ignore visibility so the layout stays stable while system bars are hidden or shown.
++					android.graphics.Insets bars = insets.getInsetsIgnoringVisibility(
++							android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
++					left = bars.left;
++					top = bars.top;
++					right = bars.right;
++					bottom = bars.bottom;
++				}
++				else
++				{
++					left = insets.getSystemWindowInsetLeft();
++					top = insets.getSystemWindowInsetTop();
++					right = insets.getSystemWindowInsetRight();
++					bottom = insets.getSystemWindowInsetBottom();
++					if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P)
++					{
++						android.view.DisplayCutout cutout = insets.getDisplayCutout();
++						if (cutout != null)
++						{
++							left = Math.max(left, cutout.getSafeInsetLeft());
++							top = Math.max(top, cutout.getSafeInsetTop());
++							right = Math.max(right, cutout.getSafeInsetRight());
++							bottom = Math.max(bottom, cutout.getSafeInsetBottom());
++						}
++					}
++				}
++				if (left != safeInsetLeft || top != safeInsetTop || right != safeInsetRight || bottom != safeInsetBottom)
++				{
++					safeInsetLeft = left;
++					safeInsetTop = top;
++					safeInsetRight = right;
++					safeInsetBottom = bottom;
++					v.setPadding(left, top, right, bottom);
++				}
++				return insets;
++			}
++		});
++		_videoLayout.requestApplyInsets();
++	}
++
+ 	public void setUpStatusLabel()
+ 	{
+ 		MainActivity Parent = this; // Too lazy to rename
+@@ -433,6 +501,7 @@
+ 		_videoLayout = new FrameLayout(this);
+ 		SetLayerType.get().setLayerType(_videoLayout);
+ 		setContentView(_videoLayout);
++		setupSafeInsets();
+ 		mGLView = new DemoGLSurfaceView(this);
+ 		SetLayerType.get().setLayerType(mGLView);
+ 		// Add TV screen borders, if needed
+--- a/project/java/Video.java
++++ b/project/java/Video.java
+@@ -887,6 +887,11 @@
+ 			res[DENSITY] = metrics.density;
+ 		}
+ 
++		// Report only the safe drawing area, so OpenTTD lays out its UI inside
++		// the same rectangle as the SDL view (away from bars and cutouts).
++		res[WIDTH] = Math.max(1, res[WIDTH] - MainActivity.instance.getSafeInsetLeft() - MainActivity.instance.getSafeInsetRight());
++		res[HEIGHT] = Math.max(1, res[HEIGHT] - MainActivity.instance.getSafeInsetTop() - MainActivity.instance.getSafeInsetBottom());
++
+ 		return res;
+ 	}
+ 

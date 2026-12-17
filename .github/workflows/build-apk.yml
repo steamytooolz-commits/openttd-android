@@ -36,11 +36,11 @@ jobs:
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$(printf '16.0\n%s\n' "$LATEST" | sort -V | head -n1)" != "16.0" ]; then
+          if [ "$(printf '16.0\\n%s\\n' "$LATEST" | sort -V | head -n1)" != "16.0" ]; then
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$CURRENT" != "$LATEST" ] && [ "$(printf '%s\n%s\n' "$CURRENT" "$LATEST" | sort -V | tail -n1)" = "$LATEST" ]; then
+          if [ "$CURRENT" != "$LATEST" ] && [ "$(printf '%s\\n%s\\n' "$CURRENT" "$LATEST" | sort -V | tail -n1)" = "$LATEST" ]; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_build=false" >> "$GITHUB_OUTPUT"
@@ -89,6 +89,7 @@ jobs:
           git checkout 53585656f384c0ee231701f9bbe3501346752817
           git submodule update --init --recursive
           cd project/jni/sdl2_image && git checkout c1b7cf959c7d3150b0707f95a0c5268689c9e537 && cd ../../..
+          git apply "$GITHUB_WORKSPACE/android/wrapper-safe-insets.patch"
           cd ..
           rm -rf wrapper/project/jni/application/openttd/src
           cp -a openttd wrapper/project/jni/application/openttd/src

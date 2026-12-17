@@ -44,6 +44,10 @@ static Palette _local_palette;
 #define MAX_DIRTY_RECTS 100
 static SDL_Rect _dirty_rects[MAX_DIRTY_RECTS];
 static int _num_dirty_rects;
+#ifdef __ANDROID__
+static Dimension _last_display_metrics{};
+static uint _android_metrics_tick = 0;
+#endif
 static int _use_hwpalette;
 static int _requested_hwpalette; /* Did we request a HWPALETTE for the current video mode? */
 
@@ -680,6 +684,9 @@ std::optional<std::string_view> VideoDriver_SDL::Start(const StringList &param)
 	if (!CreateMainSurface(_cur_resolution.width, _cur_resolution.height)) {
 		return SDL_GetError();
 	}
+#ifdef __ANDROID__
+	_last_display_metrics = this->GetScreenSize();
+#endif
 
 	SDL_VideoDriverName(buf, sizeof buf);
 	Debug(Facility::Driver, Severity::Debug1, "SDL: using driver '{}'", buf);
@@ -729,6 +736,22 @@ void VideoDriver_SDL::InputLoop()
 	if (!this->set_clipboard_text.empty()) {
 		SDL_SetClipboardText(this->set_clipboard_text.c_str());
 		this->set_clipboard_text = "";
+	}
+
+	/* The safe drawing area can change on rotation, when system bars change,
+	 * or when the window is resized. Recreate the logical game surface so the
+	 * UI (including both side toolbars) is laid out for the new dimensions. */
+	if (++_android_metrics_tick % 30 == 0) {
+		const Dimension metrics = this->GetScreenSize();
+		if (metrics.width > 0 && metrics.height > 0 && (metrics.width != _last_display_metrics.width || metrics.height != _last_display_metrics.height)) {
+			_last_display_metrics = metrics;
+			const uint w = std::max(640u, metrics.width * 3 / 4);
+			const uint h = std::max(480u, metrics.height * 3 / 4);
+			_resolutions.clear(); // Android's SDL mode list may be stale after a resize.
+			if (!CreateMainSurface(w, h)) {
+				Debug(Facility::Driver, Severity::Warning, "SDL: Failed to resize game surface to {}x{}", w, h);
+			}
+		}
 	}
 #endif /* __ANDROID__ */
 }

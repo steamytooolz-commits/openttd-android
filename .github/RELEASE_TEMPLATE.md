@@ -3,6 +3,8 @@
 This is version {{VERSION}} of the OpenTTD Android port.
 
 ## What changed
+- Fixed the on-screen UI on Android: the game now uses the safe drawing area, so the left and right toolbars and the bottom status bar stay clear of the status bar, camera cutout, rounded corners and navigation bar on any screen size or aspect ratio.
+- The UI re-lays out after rotation and after window size changes.
 - Built from the current source in this repository.
 - Includes touch controls, on-screen keyboard, Android storage paths, and the free base sets (OpenGFX, OpenSFX, OpenMSX).
 
