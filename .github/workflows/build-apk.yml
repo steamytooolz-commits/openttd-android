@@ -13,16 +13,19 @@ on:
 
 jobs:
   check-upstream:
-    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     outputs:
-      should_build: ${{ steps.check.outputs.should_build }}
+      should_build: ${{ steps.decide.outputs.should_build }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check OpenTTD release
-        id: check
+      - name: Decide whether to build
+        id: decide
         run: |
           set -euo pipefail
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           CURRENT=$(cut -f1 gitpub/openttd/.ottdrev)
           LATEST=$(curl -s https://api.github.com/repos/OpenTTD/OpenTTD/releases/latest | jq -r .tag_name)
           echo "current=$CURRENT latest=$LATEST"
@@ -42,7 +45,7 @@ jobs:
 
   build:
     needs: check-upstream
-    if: github.event_name != 'schedule' || needs.check-upstream.outputs.should_build == 'true'
+    if: needs.check-upstream.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     env:
       JAVA_VERSION: '17'
