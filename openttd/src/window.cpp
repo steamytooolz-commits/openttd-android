@@ -1953,6 +1953,8 @@ Window::Window(WindowDesc &desc) : window_desc(desc), scale(_gui_scale), mouse_c
 Window *FindWindowFromPt(int x, int y)
 {
 	for (Window *w : Window::IterateFromFront()) {
+		/* Tooltips are display-only and must never take mouse input from the window below them. */
+		if (w->window_class == WindowClass::ToolTips) continue;
 		if (MayBeShown(w) && IsInsideBS(x, w->left, w->width) && IsInsideBS(y, w->top, w->height)) {
 			return w;
 		}

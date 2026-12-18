@@ -747,9 +747,12 @@ void VideoDriver_SDL::InputLoop()
 			_last_display_metrics = metrics;
 			const uint w = std::max(640u, metrics.width * 3 / 4);
 			const uint h = std::max(480u, metrics.height * 3 / 4);
-			_resolutions.clear(); // Android's SDL mode list may be stale after a resize.
-			if (!CreateMainSurface(w, h)) {
-				Debug(Facility::Driver, Severity::Warning, "SDL: Failed to resize game surface to {}x{}", w, h);
+			/* Only recreate the SDL surface when the logical size really changes. */
+			if (w != _screen.width || h != _screen.height) {
+				_resolutions.clear(); // Android's SDL mode list may be stale after a resize.
+				if (!CreateMainSurface(w, h)) {
+					Debug(Facility::Driver, Severity::Warning, "SDL: Failed to resize game surface to {}x{}", w, h);
+				}
 			}
 		}
 	}

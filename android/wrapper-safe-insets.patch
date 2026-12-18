@@ -1,6 +1,8 @@
+diff --git a/project/java/MainActivity.java b/project/java/MainActivity.java
+index e6ee6b9b4..fe601f2af 100644
 --- a/project/java/MainActivity.java
 +++ b/project/java/MainActivity.java
-@@ -207,6 +207,7 @@
+@@ -207,6 +207,7 @@ public class MainActivity extends Activity
  		_videoLayout.setFocusableInTouchMode(true);
  		_videoLayout.requestFocus();
  		DimSystemStatusBar.dim(_videoLayout, getWindow());
@@ -8,7 +10,7 @@
  
  		//Log.i("SDL", "Checking for asset pack");
  		try
-@@ -322,6 +323,73 @@
+@@ -322,6 +323,73 @@ public class MainActivity extends Activity
  		catch(Exception e) {}
  	}
  
@@ -82,7 +84,7 @@
  	public void setUpStatusLabel()
  	{
  		MainActivity Parent = this; // Too lazy to rename
-@@ -433,6 +501,7 @@
+@@ -433,6 +501,7 @@ public class MainActivity extends Activity
  		_videoLayout = new FrameLayout(this);
  		SetLayerType.get().setLayerType(_videoLayout);
  		setContentView(_videoLayout);
@@ -90,17 +92,93 @@
  		mGLView = new DemoGLSurfaceView(this);
  		SetLayerType.get().setLayerType(mGLView);
  		// Add TV screen borders, if needed
+diff --git a/project/java/Video.java b/project/java/Video.java
+index eface1c91..221426d91 100644
 --- a/project/java/Video.java
 +++ b/project/java/Video.java
-@@ -887,6 +887,11 @@
- 			res[DENSITY] = metrics.density;
+@@ -673,11 +673,13 @@ class DemoRenderer extends GLSurfaceView_SDL.Renderer
+ 					return; // Avoid running this function multiple times in a row
+ 				int ww = w - w % 2;
+ 				int hh = h - h % 2;
+-				View topView = context.getWindow().peekDecorView();
+-				if (topView != null && Globals.ImmersiveMode)
++				// Use the SDL view size, not the full window size: the view is padded
++				// by the safe area insets (system bars and display cutout).
++				View sdlView = context.mGLView;
++				if (sdlView != null && sdlView.getWidth() > 0 && sdlView.getHeight() > 0)
+ 				{
+-					ww = topView.getWidth() - topView.getWidth() % 2;
+-					hh = topView.getHeight() - topView.getHeight() % 2;
++					ww = sdlView.getWidth() - sdlView.getWidth() % 2;
++					hh = sdlView.getHeight() - sdlView.getHeight() % 2;
+ 				}
+ 
+ 				Display display = context.getWindowManager().getDefaultDisplay();
+@@ -860,31 +862,52 @@ class DemoRenderer extends GLSurfaceView_SDL.Renderer
+ 		final int HEIGHT = 1;
+ 		final int DENSITY = 2;
+ 		float[] res = new float[3];
+-		DisplayMetrics metrics = new DisplayMetrics();
+-		Display display = MainActivity.instance.getWindowManager().getDefaultDisplay();
+-
+-		if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
++		MainActivity activity = MainActivity.instance;
++		if (activity == null)
++		{
++			// No activity: report zero so native code keeps the current surface size.
++			return res;
++		}
++		try
+ 		{
+-			WindowMetrics windowMetrics = MainActivity.instance.getWindowManager().getCurrentWindowMetrics();
+-			Rect bounds = windowMetrics.getBounds();
+-			res[WIDTH] = bounds.width();
+-			res[HEIGHT] = bounds.height();
+-			if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
++			DisplayMetrics metrics = new DisplayMetrics();
++			Display display = activity.getWindowManager().getDefaultDisplay();
++
++			if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
+ 			{
+-				res[DENSITY] = windowMetrics.getDensity();
++				WindowMetrics windowMetrics = activity.getWindowManager().getCurrentWindowMetrics();
++				Rect bounds = windowMetrics.getBounds();
++				res[WIDTH] = bounds.width();
++				res[HEIGHT] = bounds.height();
++				if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
++				{
++					res[DENSITY] = windowMetrics.getDensity();
++				}
++				else
++				{
++					display.getRealMetrics(metrics);
++					res[DENSITY] = metrics.density;
++				}
+ 			}
+ 			else
+ 			{
+ 				display.getRealMetrics(metrics);
++				res[WIDTH] = metrics.widthPixels;
++				res[HEIGHT] = metrics.heightPixels;
+ 				res[DENSITY] = metrics.density;
+ 			}
++
++			// Report only the safe drawing area, so OpenTTD lays out its UI inside
++			// the same rectangle as the SDL view (away from bars and cutouts).
++			res[WIDTH] = Math.max(1, res[WIDTH] - activity.getSafeInsetLeft() - activity.getSafeInsetRight());
++			res[HEIGHT] = Math.max(1, res[HEIGHT] - activity.getSafeInsetTop() - activity.getSafeInsetBottom());
+ 		}
+-		else
++		catch (Exception e)
+ 		{
+-			display.getRealMetrics(metrics);
+-			res[WIDTH] = metrics.widthPixels;
+-			res[HEIGHT] = metrics.heightPixels;
+-			res[DENSITY] = metrics.density;
++			// Return zero so native code keeps the current surface size instead of crashing.
++			res[WIDTH] = 0;
++			res[HEIGHT] = 0;
++			res[DENSITY] = 0;
  		}
  
-+		// Report only the safe drawing area, so OpenTTD lays out its UI inside
-+		// the same rectangle as the SDL view (away from bars and cutouts).
-+		res[WIDTH] = Math.max(1, res[WIDTH] - MainActivity.instance.getSafeInsetLeft() - MainActivity.instance.getSafeInsetRight());
-+		res[HEIGHT] = Math.max(1, res[HEIGHT] - MainActivity.instance.getSafeInsetTop() - MainActivity.instance.getSafeInsetBottom());
-+
  		return res;
- 	}
- 
