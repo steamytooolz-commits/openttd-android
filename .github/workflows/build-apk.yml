@@ -86,6 +86,7 @@ jobs:
           git submodule update --init --recursive
           cd project/jni/sdl2_image && git checkout c1b7cf959c7d3150b0707f95a0c5268689c9e537 && cd ../../..
           git apply "$GITHUB_WORKSPACE/android/wrapper-safe-insets.patch"
+          git apply "$GITHUB_WORKSPACE/android/wrapper-data-cache.patch"
           cd ..
           rm -rf wrapper/project/jni/application/openttd/src
           cp -a openttd wrapper/project/jni/application/openttd/src

@@ -4,6 +4,12 @@ Android port of OpenTTD 16.0 with touch controls, on-screen keyboard, Android st
 
 Built APK is attached to the `latest-apk` release.
 
+## Startup and data cache
+
+The base graphics, sound and music sets are packed into `openttd-baseset.zip.xz` by `android/pack-data.sh`, together with an `openttd-baseset.zip.xz.files` manifest. `android/wrapper-data-cache.patch` makes the SDL wrapper skip that archive when the files from the manifest are already in the data directory, so a game update does not unpack the large base sets again. The small game data stays in the versioned `openttd-data-<version>-0.zip.xz` archive.
+
+The wrapper also no longer resets the SDL settings and restarts the app when the app version code changes (`ResetSdlConfigForThisVersion=n`), and the data download flags are no longer deleted on update (`DeleteFilesOnUpgrade`).
+
 ## Install
 
 1. Download `app-release.apk` from the `latest-apk` release.

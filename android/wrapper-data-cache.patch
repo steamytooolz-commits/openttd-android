@@ -1,0 +1,111 @@
+diff --git a/project/java/DataDownloader.java b/project/java/DataDownloader.java
+index 282edf7d8..0068e2b55 100644
+--- a/project/java/DataDownloader.java
++++ b/project/java/DataDownloader.java
+@@ -572,8 +572,16 @@ class DataDownloader extends Thread
+ 			}
+ 		}
+ 
+-		if( !copyUnpackFileStream(stream, path, url, DoNotUnzip, FileInAssets, FileInExpansion, totalLen, partialDownloadLen, request, downloadCount, downloadTotal) )
+-			return false;
++		if( isAssetDataCurrent(url) )
++		{
++			Log.i("SDL", "Data from '" + url + "' is already extracted - skipping unpack");
++		}
++		else
++		{
++			if( !copyUnpackFileStream(stream, path, url, DoNotUnzip, FileInAssets, FileInExpansion, totalLen, partialDownloadLen, request, downloadCount, downloadTotal) )
++				return false;
++			rememberAssetData(url);
++		}
+ 
+ 		OutputStream out = null;
+ 		path = getOutFilePath(DownloadFlagFileName);
+@@ -861,6 +869,87 @@ class DataDownloader extends Thread
+ 		}
+ 	}
+ 	
++	/**
++	 * Large data archives that rarely change (the base graphics, sound and
++	 * music sets) ship with a "<archive>.files" manifest in the assets.
++	 * When every file from the manifest is already in the data directory, the
++	 * archive does not need to be unpacked again after an application update.
++	 */
++	private boolean isAssetDataCurrent(final String url)
++	{
++		String manifest = readDataManifest(url);
++		if( manifest == null || manifest.length() == 0 )
++			return false;
++
++		String markerPath = getOutFilePath(".sdl-data-" + url + ".manifest");
++		try {
++			File marker = new File( markerPath );
++			if( marker.exists() )
++			{
++				byte[] data = new byte[ (int)marker.length() ];
++				FileInputStream in = new FileInputStream( marker );
++				int len = in.read(data);
++				in.close();
++				if( len == data.length && new String(data, "UTF-8").equals(manifest) )
++					return true;
++			}
++		} catch( Exception e ) { }
++
++		/* Data unpacked by an older build has no marker yet. Accept it when all
++		 * files from the manifest are present, instead of unpacking it again. */
++		try {
++			for( String line : manifest.split("\n") )
++			{
++				line = line.trim();
++				if( line.length() == 0 )
++					continue;
++				if( !new File( getOutFilePath(line) ).exists() )
++					return false;
++			}
++			writeDataMarker(markerPath, manifest);
++			Log.i("SDL", "Found already extracted data for '" + url + "'");
++			return true;
++		} catch( Exception e ) {
++			return false;
++		}
++	}
++
++	private void rememberAssetData(final String url)
++	{
++		String manifest = readDataManifest(url);
++		if( manifest != null )
++			writeDataMarker(getOutFilePath(".sdl-data-" + url + ".manifest"), manifest);
++	}
++
++	private String readDataManifest(final String url)
++	{
++		if( !url.endsWith(".zip.xz") )
++			return null;
++		try {
++			InputStream in = Parent.getAssets().open(url + ".files");
++			ByteArrayOutputStream out = new ByteArrayOutputStream();
++			byte[] buf = new byte[4096];
++			int len;
++			while( (len = in.read(buf)) >= 0 )
++				out.write(buf, 0, len);
++			in.close();
++			return out.toString("UTF-8");
++		} catch( Exception e ) {
++			return null;
++		}
++	}
++
++	private void writeDataMarker(final String path, final String manifest)
++	{
++		try {
++			OutputStream out = new FileOutputStream( path );
++			out.write(manifest.getBytes("UTF-8"));
++			out.close();
++		} catch( Exception e ) {
++			Log.i("SDL", "Cannot write data marker '" + path + "': " + e.toString());
++		}
++	}
++
+ 	private String getOutFilePath(final String filename)
+ 	{
+ 		return outFilesDir + "/" + filename;
