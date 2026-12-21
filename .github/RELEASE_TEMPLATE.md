@@ -3,6 +3,7 @@
 This is version {{VERSION}} of the OpenTTD Android port.
 
 ## What changed
+- Ported to OpenTTD 16.0 final. Includes the two fixes from upstream 16.0: the out-of-bounds access after a NewGRF change in a running game (PR #16283) and the updated team-chat strings (PR #16164).
 - Fixed the on-screen UI on Android: the game now uses the safe drawing area, so the left and right toolbars and the bottom status bar stay clear of the status bar, camera cutout, rounded corners and navigation bar on any screen size or aspect ratio.
 - The UI re-lays out after rotation and after window size changes.
 - Fixed tooltips blocking clicks: tooltips are now click-through, so dropdown menus and submenus open from the top toolbar (and other windows) can be clicked even when a tooltip is showing over them.

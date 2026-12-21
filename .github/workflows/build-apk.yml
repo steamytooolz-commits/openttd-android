@@ -36,11 +36,7 @@ jobs:
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$(printf '16.0\\n%s\\n' "$LATEST" | sort -V | head -n1)" != "16.0" ]; then
-            echo "should_build=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "$CURRENT" != "$LATEST" ] && [ "$(printf '%s\\n%s\\n' "$CURRENT" "$LATEST" | sort -V | tail -n1)" = "$LATEST" ]; then
+          if python3 .github/scripts/version_gt.py "$LATEST" "$CURRENT"; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_build=false" >> "$GITHUB_OUTPUT"

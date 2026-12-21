@@ -2,7 +2,7 @@
 
 set -e
 
-VER=16.0-RC3-0
+VER=16.0-0
 ARCH=$1
 ANDROID_DATA_FULLPATH=$(realpath ./AndroidData/)
 
